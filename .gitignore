@@ -1,0 +1,46 @@
+# ===== Java / Maven =====
+target/
+out/
+*.class
+*.jar
+*.war
+*.ear
+sources.txt
+
+# ===== Dependencias descargadas automáticamente =====
+/lib/*.jar
+
+# ===== Empaquetado, ejecutable e instalador generados =====
+/dist/
+/instalador/
+/app-input/
+*.exe
+*.msi
+*.wxs
+
+# ===== JDK portable incluido en el runtime =====
+/runtime/
+
+# ===== Base de datos SQLite y archivos de ejecución =====
+/data/
+/backups/
+/tickets/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.log
+
+# ===== IDEs y editores =====
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+*.swp
+
+# ===== Sistema operativo =====
+.DS_Store
+Thumbs.db
+desktop.ini

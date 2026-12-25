@@ -1,0 +1,32 @@
+============================================================
+ SISTEMA DE VENTAS EN JAVA + SQLITE (clon del POS del video)
+============================================================
+
+1. Doble clic en INICIAR.bat  (menu principal)  o en EJECUTAR.bat
+2. El sistema verifica los requisitos previos. Si falta alguno
+   (Java 17, driver SQLite, JDK para crear el .exe, WiX opcional),
+   PREGUNTA como instalarlo:
+     [1] Instalar AUTOMATICAMENTE (recomendado)
+         Java/JDK se descarga portable en la carpeta runtime\
+         sin pedir administrador. El driver va a lib\.
+     [2] Instalar MANUALMENTE
+         Abre la pagina oficial, muestra los pasos y espera a que
+         termine para volver a verificar.
+     [3] Cancelar (o Omitir, en el caso opcional de WiX)
+3. La base de datos se crea sola en data/ventas.db con datos de ejemplo.
+4. Ingresar con:  Usuario: Admin   Contrasena: admin
+   (tambien: cajero / cajero123)
+
+ARCHIVOS
+- INICIAR.bat             : menu (ejecutar / crear .exe / compilar / requisitos)
+- EJECUTAR.bat            : abre el sistema verificando requisitos
+- CREAR_EXE.bat           : crea dist/SistemaVentas/SistemaVentas.exe
+                            (con Java incluido: esa PC no necesita
+                            instalar nada) y el instalador si hay WiX
+- COMPILAR.bat            : recompila el codigo fuente
+- VERIFICAR_REQUISITOS.bat: revisa e instala lo que falte
+- requisitos.ps1          : el verificador/instalador (editable)
+- src/                    : codigo fuente completo
+- README.md               : manual completo
+
+PIN de eliminacion: 2024   |   Codigo de registro de usuarios: 1234
