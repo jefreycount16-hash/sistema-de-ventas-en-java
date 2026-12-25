@@ -5,11 +5,6 @@
 ![SQLite](https://img.shields.io/badge/SQLite-local-blue)
 ![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-green)
 
-Clon funcional del punto de venta mostrado en el video
-(https://www.youtube.com/watch?v=2AnPOhI4JOA - TkPOS), desarrollado en
-**Java 17 con interfaz grafica Swing** y base de datos **SQLite** local.
-Sin licencias ni pagos mensuales: todo queda en tu computadora.
-
 ## Descargar el .exe (listo para usar, sin instalar Java)
 
 | Archivo | Descripcion | Descarga directa |
