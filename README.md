@@ -10,8 +10,20 @@ Clon funcional del punto de venta mostrado en el video
 **Java 17 con interfaz grafica Swing** y base de datos **SQLite** local.
 Sin licencias ni pagos mensuales: todo queda en tu computadora.
 
+## Descargar el .exe (listo para usar, sin instalar Java)
+
+| Archivo | Descripcion | Descarga directa |
+|---|---|---|
+| **Instalador** (recomendado) | Instala el programa con acceso directo en Windows | [SistemaVentas-Instalador.exe](https://github.com/jefreycount16-hash/sistema-de-ventas-en-java/releases/latest/download/SistemaVentas-Instalador.exe) (61 MB) |
+| **Portable** | Descomprima y abra `SistemaVentas.exe`; no instala nada | [SistemaVentas-Portable.zip](https://github.com/jefreycount16-hash/sistema-de-ventas-en-java/releases/latest/download/SistemaVentas-Portable.zip) (60 MB) |
+
+Ambos incluyen Java 17 y el driver SQLite. Ingrese con **Admin / admin**
+(cambie las credenciales en Configuracion antes de usar datos reales).
+Tambien puede ver todas las versiones en [Releases](../../releases).
+
 ## Contenido
 
+- [Descargar el .exe](#descargar-el-exe-listo-para-usar-sin-instalar-java)
 - [Como ejecutarlo](#como-ejecutarlo-automatico)
 - [Crear el .exe](#crear-el-exe)
 - [Ejecutar el .exe](#ejecutar-el-exe)
@@ -34,11 +46,13 @@ Sin licencias ni pagos mensuales: todo queda en tu computadora.
    y proveedores de ejemplo.
 4. Ingresa con **Admin / admin** (o cajero / cajero123).
 
-## Crear el .exe
+## Crear el .exe desde el codigo fuente
 
-Doble clic en **`CREAR_EXE.bat`**: compila y genera
-`dist/SistemaVentas/SistemaVentas.exe` con Java incluido (funciona en PCs
-sin Java). Si tienes WiX Toolset, tambien crea el instalador en `instalador/`.
+Si prefieres generarlo tu mismo (o despues de hacer cambios), doble clic en
+**`CREAR_EXE.bat`**: compila y genera `dist/SistemaVentas/SistemaVentas.exe`
+con Java incluido (funciona en PCs sin Java). Si tienes WiX Toolset, tambien
+crea el instalador en `instalador/`. Para abrirlo con verificacion de
+requisitos use **`EJECUTAR_EXE.bat`**.
 
 ## Ejecutar el .exe
 

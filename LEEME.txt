@@ -2,6 +2,12 @@
  SISTEMA DE VENTAS EN JAVA + SQLITE (clon del POS del video)
 ============================================================
 
+DESCARGA DIRECTA DEL .EXE (sin instalar Java):
+- Instalador: https://github.com/jefreycount16-hash/sistema-de-ventas-en-java/releases/latest/download/SistemaVentas-Instalador.exe
+- Portable:   https://github.com/jefreycount16-hash/sistema-de-ventas-en-java/releases/latest/download/SistemaVentas-Portable.zip
+
+Ambos incluyen Java 17 y el driver SQLite. Usuario: Admin / admin
+
 1. Doble clic en INICIAR.bat  (menu principal)  o en EJECUTAR.bat
 2. El sistema verifica los requisitos previos. Si falta alguno
    (Java 17, driver SQLite, JDK para crear el .exe, WiX opcional),
