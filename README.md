@@ -14,6 +14,7 @@ Sin licencias ni pagos mensuales: todo queda en tu computadora.
 
 - [Como ejecutarlo](#como-ejecutarlo-automatico)
 - [Crear el .exe](#crear-el-exe)
+- [Ejecutar el .exe](#ejecutar-el-exe)
 - [Requisitos previos](#requisitos-previos-automatico-o-manual)
 - [Modulos](#modulos-como-el-sistema-del-video)
 - [Estructura del repositorio](#estructura-del-repositorio)
@@ -39,10 +40,32 @@ Doble clic en **`CREAR_EXE.bat`**: compila y genera
 `dist/SistemaVentas/SistemaVentas.exe` con Java incluido (funciona en PCs
 sin Java). Si tienes WiX Toolset, tambien crea el instalador en `instalador/`.
 
+## Ejecutar el .exe
+
+Doble clic en **`EJECUTAR_EXE.bat`**: verifica que exista
+`dist/SistemaVentas/SistemaVentas.exe` (o la instalacion en `Program Files`),
+junto con sus carpetas `app\` y `runtime\`, y que este el Visual C++ Runtime
+x64. Si falta algo, pregunta que hacer:
+
+```
+FALTA UN REQUISITO PREVIO: SistemaVentas.exe (ejecutable portable)
+  [1] Instalar AUTOMATICAMENTE (recomendado)
+  [2] Instalar MANUALMENTE (se abre la pagina oficial)
+  [3] Cancelar
+```
+
+- **[1] Automatico:** verifica JDK 17 + driver SQLite y genera el `.exe`
+  portable, o descarga e instala el Visual C++ Runtime x64 segun corresponda.
+- **[2] Manual:** abre la pagina oficial o muestra los pasos para copiar la
+  carpeta completa / instalar el requisito, y vuelve a verificar al presionar ENTER.
+
+Al terminar la verificacion, abre `SistemaVentas.exe` automaticamente.
+
 ## Requisitos previos: automatico o manual
 
-`INICIAR.bat`, `EJECUTAR.bat`, `COMPILAR.bat` y `CREAR_EXE.bat` verifican
-antes de actuar si existen los requisitos. Si falta alguno, preguntan:
+`INICIAR.bat`, `EJECUTAR.bat`, `EJECUTAR_EXE.bat`, `COMPILAR.bat` y
+`CREAR_EXE.bat` verifican antes de actuar si existen los requisitos. Si falta
+alguno, preguntan:
 
 ```
 FALTA UN REQUISITO PREVIO: JDK 17 o superior (javac, jar y jpackage)
@@ -58,14 +81,19 @@ FALTA UN REQUISITO PREVIO: JDK 17 o superior (javac, jar y jpackage)
 | Driver SQLite | Descarga los .jar de Maven Central a `lib/` | Abre la pagina de descarga y la carpeta `lib/` |
 | WiX Toolset (solo instalador) | `winget install WiXToolset.WiXToolset` | Abre wixtoolset.org; tambien se puede **omitir** |
 | SistemaVentas.jar | Lo compila desde el codigo fuente | Indica ejecutar COMPILAR.bat |
+| SistemaVentas.exe (al abrirlo) | Verifica y genera el `.exe` portable completo | Indica ejecutar CREAR_EXE.bat o copiar la carpeta completa |
+| Visual C++ Runtime x64 (para el .exe) | Descarga e instala `vc_redist.x64.exe` | Abre la pagina de Microsoft y espera para reverificar |
 
 La instalacion automatica de Java/JDK es portable: queda dentro de la
 carpeta del proyecto (`runtime/`), no pide administrador y no modifica
 el sistema. Si ya tienes Java instalado, se detecta y no pregunta nada.
 
-Importante: el **.exe final no tiene requisitos previos**, porque lleva
-Java y el driver incluidos. La pregunta solo aparece en la PC donde se
-ejecuta el .jar o se crea el .exe, si a esa PC le falta algo.
+Importante: el **.exe portable ya incluye Java y el driver SQLite**, por lo
+que no pide instalarlos en la PC destino. Sin embargo, **EJECUTAR_EXE.bat**
+si verifica que el `.exe` este acompanado de sus carpetas `app\` y `runtime\`
+(si se copio solo el archivo `.exe` no funcionara) y que Windows tenga el
+Visual C++ Runtime x64; si falta cualquiera de esos requisitos, ofrece
+instalarlo/generarlo **automaticamente** o **manualmente**.
 
 ## Modulos (como el sistema del video)
 
@@ -145,7 +173,8 @@ Configuracion, quedan en `backups/`. Los tickets quedan en `tickets/`.
 ├── pom.xml                     Build Maven (descarga el driver SQLite)
 ├── MANIFEST.MF                 Manifiesto del JAR
 ├── INICIAR.bat                 Menu principal (Windows)
-├── EJECUTAR.bat / .sh          Ejecutar el sistema
+├── EJECUTAR.bat / .sh          Ejecutar el sistema (JAR)
+├── EJECUTAR_EXE.bat            Ejecutar el .exe con verificacion de requisitos
 ├── COMPILAR.bat / compilar.sh  Compilar el codigo fuente
 ├── CREAR_EXE.bat               Generar el .exe con Java incluido
 ├── VERIFICAR_REQUISITOS.bat    Verificar/instalar requisitos

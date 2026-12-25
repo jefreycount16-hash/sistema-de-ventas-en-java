@@ -20,6 +20,9 @@
 ARCHIVOS
 - INICIAR.bat             : menu (ejecutar / crear .exe / compilar / requisitos)
 - EJECUTAR.bat            : abre el sistema verificando requisitos
+- EJECUTAR_EXE.bat        : abre el .exe generado; si faltan el .exe, sus
+                            carpetas app\/runtime\/ o el Visual C++ Runtime,
+                            pregunta si instalar AUTOMATICA o MANUALMENTE
 - CREAR_EXE.bat           : crea dist/SistemaVentas/SistemaVentas.exe
                             (con Java incluido: esa PC no necesita
                             instalar nada) y el instalador si hay WiX
@@ -28,5 +31,10 @@ ARCHIVOS
 - requisitos.ps1          : el verificador/instalador (editable)
 - src/                    : codigo fuente completo
 - README.md               : manual completo
+
+El .exe portable ya lleva Java y el driver incluidos; no pide instalar
+Java, pero en Windows puede necesitar el Visual C++ Runtime x64.
+Si copia solo el archivo .exe sin las carpetas app\ y runtime\, no
+funcionara: EJECUTAR_EXE.bat le ofrece regenerarlo o copiarlo a mano.
 
 PIN de eliminacion: 2024   |   Codigo de registro de usuarios: 1234

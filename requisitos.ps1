@@ -4,7 +4,7 @@
 #    [1] Instalar automaticamente
 #    [2] Instalar manualmente (abre la pagina oficial)
 #    [3] Cancelar / Omitir
-#  Uso: requisitos.ps1 -Accion menu|ejecutar|compilar|exe|verificar
+#  Uso: requisitos.ps1 -Accion menu|ejecutar|compilar|exe|exe-ejecutar|verificar
 # ============================================================
 param(
     [string]$Accion = "menu",
@@ -306,6 +306,85 @@ function Asegurar-WiX {
     }
 }
 
+# ---------------- Requisitos para EJECUTAR el .exe ----------------
+# El .exe portable lleva Java y el driver incluidos. En Windows puede
+# necesitar el Visual C++ Redistributable x64 para el lanzador nativo.
+function Test-VcRedistX64 {
+    $claves = @(
+        "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64",
+        "HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+    )
+    foreach ($clave in $claves) {
+        if (Test-Path $clave) {
+            try {
+                if ((Get-ItemProperty -Path $clave -ErrorAction Stop).Installed -eq 1) { return $true }
+            } catch { }
+        }
+    }
+    $sys = Join-Path $env:WINDIR "System32"
+    if ((Test-Path (Join-Path $sys "vcruntime140.dll")) -and
+        (Test-Path (Join-Path $sys "msvcp140.dll"))) { return $true }
+    return $false
+}
+
+function Asegurar-VcRedist {
+    $url = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
+    while (-not (Test-VcRedistX64)) {
+        $opcion = Preguntar-Instalacion "Microsoft Visual C++ Redistributable 2015-2022 (x64)" `
+            "El lanzador del .exe puede necesitarlo en Windows. La instalacion automatica descarga e instala vc_redist.x64.exe (puede pedir permiso de administrador)."
+        if ($opcion -eq "auto") {
+            try {
+                $destino = Join-Path $env:TEMP "vc_redist.x64.exe"
+                Descargar $url $destino
+                $proceso = Start-Process -FilePath $destino -ArgumentList "/install", "/quiet", "/norestart" -Wait -PassThru
+                if ($proceso.ExitCode -ne 0 -and $proceso.ExitCode -ne 3010) {
+                    Write-Host "El instalador devolvio el codigo $($proceso.ExitCode). Pruebe la instalacion manual." -ForegroundColor Yellow
+                } else {
+                    Write-Host "Visual C++ Runtime instalado automaticamente." -ForegroundColor Green
+                }
+            } catch {
+                Write-Host "La instalacion automatica fallo: $($_.Exception.Message)" -ForegroundColor Red
+                Write-Host "Verifique su conexion e intentelo de nuevo, o elija instalacion manual."
+            }
+        }
+        elseif ($opcion -eq "manual") {
+            Start-Process $url
+            $seguir = Esperar-InstalacionManual @(
+                "1. En la pagina que se abrio, descargue vc_redist.x64.exe.",
+                "2. Ejecutelo y acepte los terminos (puede pedir permiso de administrador).",
+                "3. Al terminar, vuelva a esta ventana."
+            )
+            if (-not $seguir) { throw "Cancelado por el usuario." }
+        }
+        else { throw "Cancelado por el usuario." }
+    }
+    Write-Host "[OK] Visual C++ Runtime x64 encontrado" -ForegroundColor Green
+}
+
+# Busca el .exe en dist\ (portable) o en la carpeta de instalacion estandar.
+function Find-ExeSistema {
+    $programFilesX86 = ${env:ProgramFiles(x86)}
+    $rutas = @(
+        (Join-Path $script:Raiz "dist\SistemaVentas\SistemaVentas.exe"),
+        (Join-Path $env:ProgramFiles "SistemaVentas\SistemaVentas.exe"),
+        (Join-Path $env:LOCALAPPDATA "Programs\SistemaVentas\SistemaVentas.exe")
+    )
+    if ($programFilesX86) { $rutas += (Join-Path $programFilesX86 "SistemaVentas\SistemaVentas.exe") }
+    foreach ($r in $rutas) {
+        if ($r -and (Test-Path $r)) { return $r }
+    }
+    return $null
+}
+
+# Verifica que el .exe tenga junto a si las carpetas app\ y runtime\ con Java.
+function Test-ExeCompleto([string]$ExePath) {
+    $dir = Split-Path -Parent $ExePath
+    if (-not (Test-Path (Join-Path $dir "app\SistemaVentas.cfg"))) { return $false }
+    if (-not (Test-Path (Join-Path $dir "app\SistemaVentas.jar"))) { return $false }
+    if (-not (Test-Path (Join-Path $dir "runtime\bin\java.exe"))) { return $false }
+    return $true
+}
+
 # ---------------- Acciones ----------------
 function Compilar-Sistema([string]$HomeJdk) {
     $javac = Join-Path $HomeJdk "bin\javac.exe"
@@ -361,12 +440,8 @@ function Accion-Compilar {
     Write-Host "Abra EJECUTAR.bat para iniciar el sistema."
 }
 
-function Accion-CrearExe {
-    Escribir-Titulo "CREAR EXE - Verificando requisitos"
-    $homeJdk = Asegurar-Java $true $true
-    Asegurar-Driver
-    Compilar-Sistema $homeJdk
-
+# Crea solo el .exe portable (dist\SistemaVentas\SistemaVentas.exe) y devuelve su ruta.
+function Crear-ExePortable([string]$HomeJdk) {
     $appInput = Join-Path $script:Raiz "app-input"
     $dist = Join-Path $script:Raiz "dist"
     if (Test-Path $appInput) { Remove-Item $appInput -Recurse -Force }
@@ -376,7 +451,7 @@ function Accion-CrearExe {
     Copy-Item (Join-Path $script:Raiz "lib\sqlite-jdbc.jar") (Join-Path $appInput "lib")
     Copy-Item (Join-Path $script:Raiz "lib\slf4j-api.jar")  (Join-Path $appInput "lib")
 
-    $jpackage = Join-Path $homeJdk "bin\jpackage.exe"
+    $jpackage = Join-Path $HomeJdk "bin\jpackage.exe"
     Write-Host "Creando .exe portable con Java incluido..."
     & $jpackage --type app-image --name SistemaVentas --input app-input `
         --main-jar SistemaVentas.jar --main-class com.ventas.Main `
@@ -389,7 +464,9 @@ SISTEMA DE VENTAS (.exe portable)
 Abra SistemaVentas.exe para iniciar. Usuario: Admin / admin
 
 Este .exe ya incluye Java y el driver SQLite: la PC donde se copie
-NO necesita instalar ningun requisito previo.
+NO necesita instalar Java ni el driver. Si el lanzador pidiera el
+Visual C++ Runtime x64, EJECUTAR_EXE.bat lo detecta y ofrece
+instalarlo automatica o manualmente.
 
 IMPORTANTE: copie la carpeta SistemaVentas COMPLETA (con las carpetas
 app y runtime). Si copia solo el archivo .exe, no funcionara.
@@ -399,12 +476,21 @@ La base de datos se crea sola en app\data\ventas.db
     Write-Host ""
     Write-Host "[OK] EXE portable creado: dist\SistemaVentas\SistemaVentas.exe" -ForegroundColor Green
     Write-Host "Copie la carpeta dist\SistemaVentas completa a cualquier PC con Windows."
+    return (Join-Path $dist "SistemaVentas\SistemaVentas.exe")
+}
+
+function Accion-CrearExe {
+    Escribir-Titulo "CREAR EXE - Verificando requisitos"
+    $homeJdk = Asegurar-Java $true $true
+    Asegurar-Driver
+    Compilar-Sistema $homeJdk
+    Crear-ExePortable $homeJdk | Out-Null
 
     if (Asegurar-WiX) {
         $instalador = Join-Path $script:Raiz "instalador"
         if (Test-Path $instalador) { Remove-Item $instalador -Recurse -Force }
         Write-Host "Creando instalador .exe..."
-        & $jpackage --type exe --name SistemaVentas --input app-input `
+        & (Join-Path $homeJdk "bin\jpackage.exe") --type exe --name SistemaVentas --input app-input `
             --main-jar SistemaVentas.jar --main-class com.ventas.Main `
             --dest instalador --win-shortcut --win-menu `
             --java-options "-Dfile.encoding=UTF-8"
@@ -414,6 +500,53 @@ La base de datos se crea sola en app\data\ventas.db
             Write-Host "El instalador no se pudo crear, pero el .exe portable de dist\ ya funciona." -ForegroundColor Yellow
         }
     }
+}
+
+# Verifica los requisitos para abrir el .exe y lo lanza.
+# Si falta el .exe, su estructura completa o el Visual C++ Runtime,
+# pregunta si instalar/generar AUTOMATICAMENTE o MANUALMENTE.
+function Accion-EjecutarExe {
+    Escribir-Titulo "EJECUTAR EXE - Verificando requisitos"
+    if ($env:OS -and $env:OS -notlike "*Windows*") {
+        throw "El archivo .exe solo se puede ejecutar en Windows. En Linux/Mac use EJECUTAR.sh"
+    }
+
+    $exe = $null
+    while ($true) {
+        $exe = Find-ExeSistema
+        if ($exe -and (Test-ExeCompleto $exe)) {
+            Write-Host "[OK] Ejecutable completo encontrado: $exe" -ForegroundColor Green
+            break
+        }
+        if ($exe) {
+            $nombre = "Instalacion completa del .exe (carpetas app\ y runtime\)"
+            $detalle = "Se encontro $exe pero esta incompleto: copie la carpeta SistemaVentas completa (con app\ y runtime\), no solo el archivo .exe. La opcion automatica lo regenera desde el codigo fuente."
+        } else {
+            $nombre = "SistemaVentas.exe (ejecutable portable)"
+            $detalle = "Todavia no se creo el .exe. La opcion automatica verifica JDK 17 y el driver SQLite, y genera dist\SistemaVentas\SistemaVentas.exe con Java incluido."
+        }
+        $opcion = Preguntar-Instalacion $nombre $detalle
+        if ($opcion -eq "auto") {
+            $homeJdk = Asegurar-Java $true $true
+            Asegurar-Driver
+            Crear-ExePortable $homeJdk | Out-Null
+        }
+        elseif ($opcion -eq "manual") {
+            $seguir = Esperar-InstalacionManual @(
+                "1. Haga doble clic en CREAR_EXE.bat y espere a que termine, o copie la carpeta dist\SistemaVentas completa.",
+                "2. Si lo copia desde otra PC, incluya obligatoriamente las carpetas app\ y runtime\.",
+                "3. Al terminar, vuelva a esta ventana."
+            )
+            if (-not $seguir) { throw "Cancelado por el usuario." }
+        }
+        else { throw "Cancelado por el usuario." }
+    }
+
+    Asegurar-VcRedist
+
+    Write-Host "Iniciando SistemaVentas.exe..." -ForegroundColor Green
+    Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe)
+    $script:Lanzado = $true
 }
 
 function Accion-Verificar {
@@ -426,30 +559,36 @@ function Accion-Verificar {
     $wix = Find-WiX
     Write-Host ("WiX (solo instalador)  : " + $(if ($wix) { "OK  ($wix)" } else { "FALTA (opcional)" }))
     Write-Host ("SistemaVentas.jar      : " + $(if (Test-Path (Join-Path $script:Raiz "SistemaVentas.jar")) { "OK" } else { "FALTA (se compila)" }))
+    $exeVerificar = Find-ExeSistema
+    Write-Host ("SistemaVentas.exe      : " + $(if ($exeVerificar -and (Test-ExeCompleto $exeVerificar)) { "OK  ($exeVerificar)" } else { "FALTA (opcional, se crea con CREAR_EXE.bat)" }))
+    Write-Host ("Visual C++ Runtime x64 : " + $(if (Test-VcRedistX64) { "OK" } else { "FALTA (para ejecutar el .exe)" }))
     Write-Host ""
     Write-Host "Instalando lo que falte (se le preguntara automatico o manual)..."
     Asegurar-Java $true $true | Out-Null
     Asegurar-Driver
     Asegurar-WiX | Out-Null
+    Asegurar-VcRedist
     Write-Host ""
-    Write-Host "Requisitos completos. Ya puede ejecutar el sistema o crear el .exe." -ForegroundColor Green
+    Write-Host "Requisitos completos. Ya puede ejecutar el sistema, el .exe o crear el .exe." -ForegroundColor Green
 }
 
 function Accion-Menu {
     while ($true) {
         Escribir-Titulo "SISTEMA DE VENTAS JAVA + SQLITE"
-        Write-Host "  [1] Ejecutar el sistema"
+        Write-Host "  [1] Ejecutar el sistema (JAR)"
         Write-Host "  [2] Crear el .exe (portable + instalador)"
-        Write-Host "  [3] Compilar desde el codigo fuente"
-        Write-Host "  [4] Verificar / instalar requisitos previos"
-        Write-Host "  [5] Salir"
-        $opcion = Read-Host "Elija una opcion (1-5)"
+        Write-Host "  [3] Ejecutar el .exe generado"
+        Write-Host "  [4] Compilar desde el codigo fuente"
+        Write-Host "  [5] Verificar / instalar requisitos previos"
+        Write-Host "  [6] Salir"
+        $opcion = Read-Host "Elija una opcion (1-6)"
         try {
             if ($opcion -eq "1") { Accion-Ejecutar; return }
             elseif ($opcion -eq "2") { Accion-CrearExe }
-            elseif ($opcion -eq "3") { Accion-Compilar }
-            elseif ($opcion -eq "4") { Accion-Verificar }
-            elseif ($opcion -eq "5") { return }
+            elseif ($opcion -eq "3") { Accion-EjecutarExe; return }
+            elseif ($opcion -eq "4") { Accion-Compilar }
+            elseif ($opcion -eq "5") { Accion-Verificar }
+            elseif ($opcion -eq "6") { return }
             else { Write-Host "Opcion no valida." -ForegroundColor Red }
         } catch {
             Write-Host ""
@@ -462,10 +601,11 @@ function Accion-Menu {
 $codigoSalida = 0
 try {
     switch ($Accion.ToLower()) {
-        "ejecutar"  { Accion-Ejecutar }
-        "compilar"  { Accion-Compilar }
-        "exe"       { Accion-CrearExe }
-        "verificar" { Accion-Verificar }
+        "ejecutar"     { Accion-Ejecutar }
+        "compilar"     { Accion-Compilar }
+        "exe"          { Accion-CrearExe }
+        "exe-ejecutar" { Accion-EjecutarExe }
+        "verificar"    { Accion-Verificar }
         default     { Accion-Menu }
     }
 } catch {
